@@ -120,6 +120,13 @@ table.heat tr:hover td.name{color:var(--accent)}
 .hl{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--ink2);flex-wrap:wrap}
 .hl span.sw{width:18px;height:12px;border-radius:2px;display:inline-block}
 .hl .it{display:flex;gap:4px;align-items:center;margin-right:8px}
+.nextstep{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:14px;padding:14px 16px;border:1px solid var(--border);border-radius:8px;background:color-mix(in srgb,var(--accent) 5%,var(--surface))}
+.nextstep>div{flex:1 1 320px}
+.ns-title{font-weight:600}
+.ns-text{font-size:13px;color:var(--ink2)}
+.ns-btn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 18px;border-radius:6px;background:var(--accent);color:#fff;font-weight:600;text-decoration:none;white-space:nowrap}
+.ns-btn:hover{filter:brightness(.92)}
+.ns-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .callout{display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 10px}
 .callout .cbox{border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px}
 .callout .cbox b{font-size:15px}
@@ -207,6 +214,13 @@ table.heat tr:hover td.name{color:var(--accent)}
     </div>
     <div class="hl" id="heatLegend"></div>
     <div class="heatwrap"><table class="heat" id="heat"></table></div>
+    <div class="nextstep">
+      <div>
+        <div class="ns-title">Sudah tahu DP dan tanggal yang bermasalah?</div>
+        <div class="ns-text">Telusuri jam keberangkatan truk per DP untuk melihat ritase mana yang berangkat atau tiba di gateway melewati batas SLA.</div>
+      </div>
+      <a class="ns-btn" href="https://aryaadhy.github.io/Analisis-TPTW/" target="_blank" rel="noopener">Lihat Detail Jam Keberangkatan <span aria-hidden="true">→</span></a>
+    </div>
   </div>
 </div>
 <div id="tip"></div>
