@@ -7,26 +7,29 @@
 <style>
 :root{
   color-scheme:light;
-  --page:#f5f6f8; --surface:#ffffff; --ink:#191919; --ink2:#666666; --grid:#e7e7e7; --axis:#c2c2c2;
-  --border:rgba(11,11,11,.10); --accent:#d7131e; --series:#257de0;
-  --good:#0aac23; --good-text:#006c10; --bad:#dc3c3d; --bad-text:#b3261e; --na:#e3e3e3;
-  --h0:#2370cd; --h1:#9dc8f7; --h2:#fbd5cf; --h3:#f4a091; --h4:#e8604f; --h5:#b82724;
+  /* Tema J&T: merah J&T, putih, abu arang. Merah juga berarti "di bawah target" di grafik. */
+  --page:#f2f2f2; --surface:#ffffff; --ink:#1f1f1f; --ink2:#666666; --grid:#e6e6e6; --axis:#c2c2c2;
+  --border:rgba(11,11,11,.10); --accent:#e60012; --accent-dark:#b8000e; --series:#3d3d3d;
+  --good:#0aac23; --good-text:#006c10; --bad:#e60012; --bad-text:#b8000e; --na:#e3e3e3;
+  --h0:#7a7a7a; --h1:#c9c9c9; --h2:#fcd3d6; --h3:#f59aa1; --h4:#e8414c; --h5:#9e000c;
 }
 @media (prefers-color-scheme:dark){
   :root{
     color-scheme:dark;
     --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
-    --border:rgba(255,255,255,.10); --accent:#ff4a52; --series:#338ced;
-    --good-text:#53c556; --bad-text:#ff7b7b; --na:#2f2f2f;
-    --h0:#519ced; --h1:#1757ac; --h2:#5a2a26; --h3:#8f3a30; --h4:#c4473b; --h5:#ff6b5f;
+    --border:rgba(255,255,255,.10); --accent:#ff2a3a; --accent-dark:#a3000d; --series:#cfcfcf;
+    --bad:#ff3b48; --good-text:#53c556; --bad-text:#ff7b84; --na:#2f2f2f;
+    --h0:#d6d6d6; --h1:#6e6e6e; --h2:#5a2226; --h3:#8f2a33; --h4:#d0303d; --h5:#ff6b75;
   }
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
 .wrap{max-width:1600px;margin:0 auto;padding:16px 20px 40px}
-header.top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-header.top h1{font-size:20px;margin:0}
-header.top .sub{color:var(--ink2)}
+header.top{background:var(--accent);color:#fff;border-bottom:4px solid var(--accent-dark)}
+header.top .hin{max-width:1600px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header.top .brand{font-weight:800;font-style:italic;font-size:18px;letter-spacing:.5px;background:#fff;color:var(--accent);padding:3px 10px;border-radius:4px}
+header.top h1{font-size:20px;margin:0;font-weight:700}
+header.top .sub{color:rgba(255,255,255,.88);margin-left:auto}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin-bottom:16px}
 .sec-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:15px;font-weight:600;margin:0 0 12px;padding-left:9px;border-left:3px solid var(--accent)}
 .sec-title .hint{font-weight:400;color:var(--ink2);font-size:12.5px}
@@ -50,7 +53,7 @@ header.top .sub{color:var(--ink2)}
 .kpi{padding:14px 18px;text-align:center;border-left:1px solid var(--grid)}
 .kpi:first-child{border-left:0}
 .kpi .lbl{color:var(--ink2);font-size:13.5px}
-.kpi .val{font-size:34px;font-weight:500;margin:4px 0 2px;letter-spacing:.3px}
+.kpi .val{font-size:34px;font-weight:600;margin:4px 0 2px;letter-spacing:.3px}
 .kpi .meta{font-size:12.5px;color:var(--ink2)}
 .delta{font-weight:600}
 .delta.good{color:var(--good-text)} .delta.bad{color:var(--bad-text)}
@@ -136,11 +139,12 @@ table.heat tr:hover td.name{color:var(--accent)}
 </style>
 </head>
 <body>
+<header class="top"><div class="hin">
+  <span class="brand">J&amp;T Express</span>
+  <h1>Dashboard TPTW Agent 40 Jakarta</h1>
+  <span class="sub" id="subtitle"></span>
+</div></header>
 <div class="wrap">
-  <header class="top">
-    <h1>Dashboard TPTW Agent 40 Jakarta</h1>
-    <span class="sub" id="subtitle"></span>
-  </header>
 
   <div class="card">
     <div class="filters">
@@ -494,7 +498,7 @@ function renderHeat(rows){
   const t=S.target, lvl=S.heatLevel; $('heatLvlLbl').textContent=lvl==='dp'?'DP':'RM';
   const pr=x=>fmtP(Math.max(0,x),1), t1=Math.min(1,t+.01);
   $('heatLegend').innerHTML = [['var(--h0)',`≥ ${pr(t1)}`],['var(--h1)',`${pr(t)} – ${pr(t1)}`],['var(--h2)',`${pr(t-.03)} – ${pr(t)}`],['var(--h3)',`${pr(t-.08)} – ${pr(t-.03)}`],['var(--h4)',`${pr(t-.18)} – ${pr(t-.08)}`],['var(--h5)',`< ${pr(t-.18)}`]]
-    .map(([c,l])=>`<span class="it"><span class="sw" style="background:${c}"></span>${l}</span>`).join('') + '<span class="it"><span class="sw" style="background:repeating-linear-gradient(45deg,var(--na),var(--na) 3px,transparent 3px,transparent 6px);border:1px solid var(--grid)"></span>tidak ada data</span><span class="it">· Biru = capai target, merah = di bawah target</span>';
+    .map(([c,l])=>`<span class="it"><span class="sw" style="background:${c}"></span>${l}</span>`).join('') + '<span class="it"><span class="sw" style="background:repeating-linear-gradient(45deg,var(--na),var(--na) 3px,transparent 3px,transparent 6px);border:1px solid var(--grid)"></span>tidak ada data</span><span class="it">· Abu-abu = capai target, merah = di bawah target</span>';
   const dates=rangeDates(), map=dpRM(), keyOf=r=>lvl==='dp'?r[2]:r[1];
   const cell=new Map(); for(const r of rows){ const key=keyOf(r)+'|'+r[0]; let o=cell.get(key); if(!o){o={k:0,t:0};cell.set(key,o);} o.k+=r[3]; o.t+=r[4]; }
   const ents=[...agg(rows,keyOf).values()].filter(o=>o.k>0);
