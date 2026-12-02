@@ -11,7 +11,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "Master_Data.xlsx"
 TEMPLATE = ROOT / "src" / "dashboard_template.html"
-OUT = ROOT / "Dashboard_TPTW.html"
+OUT = ROOT / "index.html"  # disajikan GitHub Pages dari root branch main
 
 SHEETS = {"outgoing": "MONTHLY", "retur": "MONTHLY_RETUR"}
 

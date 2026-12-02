@@ -5,7 +5,9 @@ Dashboard TPTW (Outgoing & Retur) Agent 40 Jakarta dari `Master_Data.xlsx`.
 ## Cara pakai
 1. Perbarui `Master_Data.xlsx` (sheet `MONTHLY` = outgoing, `MONTHLY_RETUR` = retur).
 2. Jalankan `python build_dashboard.py`.
-3. Buka `Dashboard_TPTW.html` di browser (offline, tanpa server).
+3. Buka `index.html` di browser (offline, tanpa server), lalu commit dan push agar GitHub Pages ikut ter-update.
+
+Link online (GitHub Pages): https://aryaadhy.github.io/Dashboard_TPTW_Analysis/
 
 ## Isi dashboard
 - **Pencapaian Bulanan**: Seharusnya Kirim, Tepat, Telat, % TPTW vs target, jumlah hari di bawah target, siklus vs periode sebelumnya.
