@@ -1,0 +1,4 @@
+# Data mentah tidak di-upload ke GitHub
+Master_Data.xlsx
+*.xlsx
+~$*.xlsx
