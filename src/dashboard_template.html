@@ -124,6 +124,8 @@ table.heat tr:hover td.name{color:var(--accent)}
 .nextstep>div{flex:1 1 320px}
 .ns-title{font-weight:600}
 .ns-text{font-size:13px;color:var(--ink2)}
+.ns-steps{margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.6}
+.ns-steps b{font-weight:600}
 .ns-btn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 18px;border-radius:6px;background:var(--accent);color:#fff;font-weight:600;text-decoration:none;white-space:nowrap}
 .ns-btn:hover{filter:brightness(.92)}
 .ns-btn:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
@@ -217,7 +219,13 @@ table.heat tr:hover td.name{color:var(--accent)}
     <div class="nextstep">
       <div>
         <div class="ns-title">Sudah tahu DP dan tanggal yang bermasalah?</div>
-        <div class="ns-text">Telusuri jam keberangkatan truk per DP untuk melihat ritase mana yang berangkat atau tiba di gateway melewati batas SLA.</div>
+        <div class="ns-text">Siapkan data detail dari JMS sebelum membuka analisis jam keberangkatan:</div>
+        <ol class="ns-steps">
+          <li>Buka menu <b>TPTW (New)</b>, lalu pilih <b>Detail</b>.</li>
+          <li>Ubah filter <b>Waktu</b> menjadi <b>Berdasarkan Waktu Perencanaan Sampai</b>, lalu pilih tanggal yang akan dianalisis.</li>
+          <li>Ubah filter <b>Rute</b>: pilih <b>Normal</b> untuk TPTW Normal atau <b>Retur</b> untuk TPTW Retur.</li>
+          <li>Klik <b>Export</b>, lalu <b>Unduh</b> file-nya.</li>
+        </ol>
       </div>
       <a class="ns-btn" href="https://aryaadhy.github.io/Analisis-TPTW/" target="_blank" rel="noopener">Lihat Detail Jam Keberangkatan <span aria-hidden="true">→</span></a>
     </div>
