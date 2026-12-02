@@ -3,15 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="only light">
 <title>Dashboard TPTW Agent 40 Jakarta</title>
 <style>
 :root{
-  color-scheme:dark;
-  /* Tema J&T latar hitam: merah J&T, hitam, abu. Merah juga berarti "di bawah target" di grafik. */
-  --page:#0a0a0a; --surface:#171717; --ink:#f2f2f2; --ink2:#a3a3a3; --grid:#2c2c2c; --axis:#4a4a4a;
-  --border:rgba(255,255,255,.10); --accent:#e60012; --accent-dark:#9e000c; --series:#bdbdbd;
-  --good:#0aac23; --good-text:#5fd36a; --bad:#ff2a3a; --bad-text:#ff7b84; --na:#2f2f2f;
-  --h0:#6e6e6e; --h1:#454545; --h2:#5c1f25; --h3:#8f2a33; --h4:#d0303d; --h5:#ff4d5a;
+  /* Selalu terang (putih), juga saat perangkat memakai mode gelap. */
+  color-scheme:only light;
+  /* Tema J&T: merah J&T, putih, abu arang. Merah juga berarti "di bawah target" di grafik. */
+  --page:#f2f2f2; --surface:#ffffff; --ink:#1f1f1f; --ink2:#666666; --grid:#e6e6e6; --axis:#c2c2c2;
+  --border:rgba(11,11,11,.10); --accent:#e60012; --accent-dark:#b8000e; --series:#3d3d3d;
+  --good:#0aac23; --good-text:#006c10; --bad:#e60012; --bad-text:#b8000e; --na:#e3e3e3;
+  --h0:#7a7a7a; --h1:#c9c9c9; --h2:#fcd3d6; --h3:#f59aa1; --h4:#e8414c; --h5:#9e000c;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
