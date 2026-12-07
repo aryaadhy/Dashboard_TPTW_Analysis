@@ -34,5 +34,5 @@ Isi halaman:
 - **Ritase Bermasalah per DP**: % telat per jendela SLA (Rit 1 20:00, Rit 2 23:59, Rit akhir 03:00 H+1, No RIT/DP-DP).
 - **Penyebab Telat per Ritase**: satu penyebab per paket (GW luar Jakarta → miss scan → keberangkatan kosong → data janggal → truk berangkat setelah batas → telat ≤ 1 menit → waktu tempuh tidak cukup).
 - **Jam Berangkat Paling Lambat** per DP × GW × ritase = batas SLA − waktu tempuh P80.
-- **Truk per Ritase**: setiap truk dengan jam berangkat, tiba, batas, dan paket telat, dicocokkan ke Kode Tugas, Plat, Vendor dan Model di file Transportasi (DP + GW sama, selisih jam berangkat ≤ 5 menit).
+- **Truk per Ritase**: setiap truk dengan jam berangkat, tiba, batas, dan paket telat, dicocokkan ke Kode Tugas, Mobil (nama samaran plat), Vendor dan Model di file Transportasi (DP + GW sama, selisih jam berangkat ≤ 5 menit).
 - **Jadwal Keberangkatan Armada**: semua keberangkatan aktual dari DP, plus kolom tempuh, telat berangkat/tiba, dan paket TPTW di truk itu. Bisa diunduh sebagai CSV.

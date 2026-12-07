@@ -151,11 +151,11 @@ label.cb input{accent-color:var(--accent)}
     <div class="filters" style="margin-bottom:10px">
       <div class="f"><label class="t">Tanggal berangkat</label><select id="armDate"></select></div>
       <div class="f"><label class="t">Tujuan</label><select id="armGW"></select></div>
-      <div class="f"><label class="t">Cari (kode tugas / plat / vendor)</label><input type="search" id="armQ" style="min-width:240px"></div>
+      <div class="f"><label class="t">Cari (kode tugas / mobil / vendor)</label><input type="search" id="armQ" style="min-width:240px"></div>
     </div>
     <div class="tblwrap tall"><table class="t" id="armTbl"></table></div>
     <div class="pager" id="armPager"></div>
-    <div class="note">DP kirim &amp; RM ikut filter di atas. Kolom bertanda * adalah tambahan untuk analisis: <b>Tempuh</b> = Tiba Aktual &minus; Berangkat Aktual; <b>Telat Berangkat/Tiba</b> = selisih terhadap jadwal/rencana (positif = telat); <b>Paket TPTW</b> = resi di file TPTW yang naik truk ini.</div>
+    <div class="note">DP kirim &amp; RM ikut filter di atas. Kolom bertanda * adalah tambahan untuk analisis: <b>Tempuh</b> = Tiba Aktual &minus; Berangkat Aktual; <b>Telat Berangkat/Tiba</b> = selisih terhadap jadwal/rencana (positif = telat); <b>Paket TPTW</b> = resi di file TPTW yang naik truk ini. <b>Mobil</b> = nama samaran plat mobil (samaran sama = mobil yang sama).</div>
   </div>
 </div>
 
@@ -179,7 +179,7 @@ const quant = (a,q) => { if(!a.length) return null; const s=[...a].sort((x,y)=>x
 
 // grp: [tgl, dp, gw, berangkat, tiba, batas, rit, paket, telat, sebab[7], puMin, puMax, trip]
 const G = DATA.grp.map(r=>({tgl:r[0],dp:r[1],gw:r[2],brk:r[3],tiba:r[4],batas:r[5],rit:r[6],paket:r[7],telat:r[8],sebab:r[9],puMin:r[10],puMax:r[11],trip:r[12]}));
-// trips: [kode, plat, vendor, kodeKirim, dpKirim, berangkat, kodeSampai, dropoint, awb, tiba, model, tipe, bisnis, jadwal, tibaRencana, tempuh, telatBrk, telatTiba, status]
+// trips: [kode, mobil (samaran plat), vendor, kodeKirim, dpKirim, berangkat, kodeSampai, dropoint, awb, tiba, model, tipe, bisnis, jadwal, tibaRencana, tempuh, telatBrk, telatTiba, status]
 const T = DATA.trips.map(r=>({kode:r[0],plat:r[1],vendor:r[2],kKirim:r[3],dp:r[4],brk:r[5],kSampai:r[6],tujuan:r[7],awb:r[8],tiba:r[9],model:r[10],tipe:r[11],bisnis:r[12],jadwal:r[13],tibaRen:r[14],tempuh:r[15],telatBrk:r[16],telatTiba:r[17],status:r[18],tp:0,tt:0,rits:new Set()}));
 G.forEach(g=>{ if(g.trip>=0){ const t=T[g.trip]; t.tp+=g.paket; t.tt+=g.telat; t.rits.add(g.rit); } });
 const GW_JKT = new Set(['JAT_GATEWAY','JKS_TRANSIT_CENTER','JST_TRANSIT_CENTER','JST_GATEWAY','JKT_GATEWAY','JRT_GATEWAY']);
@@ -332,7 +332,7 @@ function renderTrucks(rows){
   let ents=rows.filter(g=>!only||g.telat>0);
   ents.sort((a,b)=>b.telat-a.telat||(a.brk||'').localeCompare(b.brk||''));
   const per=25, page=Math.min(S.trPage,Math.max(1,Math.ceil(ents.length/per)));
-  let h='<thead><tr><th>Tgl TPTW</th><th>DP</th><th>Ritase</th><th>GW</th><th>Pickup (min–max)</th><th>Berangkat</th><th>Tiba Aktual</th><th>Batas</th><th class="n">Tiba vs batas</th><th class="n">Paket</th><th class="n">Telat</th><th>Penyebab utama</th><th>Kode Tugas</th><th>Plat</th><th>Vendor</th><th>Model</th><th class="n">AWB Load</th><th class="n">Tempuh</th></tr></thead><tbody>';
+  let h='<thead><tr><th>Tgl TPTW</th><th>DP</th><th>Ritase</th><th>GW</th><th>Pickup (min–max)</th><th>Berangkat</th><th>Tiba Aktual</th><th>Batas</th><th class="n">Tiba vs batas</th><th class="n">Paket</th><th class="n">Telat</th><th>Penyebab utama</th><th>Kode Tugas</th><th title="Nama samaran plat mobil; samaran yang sama = mobil yang sama">Mobil</th><th>Vendor</th><th>Model</th><th class="n">AWB Load</th><th class="n">Tempuh</th></tr></thead><tbody>';
   for(const g of ents.slice((page-1)*per,page*per)){
     const t=g.trip>=0?T[g.trip]:null;
     const d=g.tiba?minDiff(g.tiba,g.batas):null;
@@ -357,7 +357,7 @@ function armRows(){
     (!q || [t.kode,t.plat,t.vendor].some(v=>v&&v.toLowerCase().includes(q))));
 }
 const ARM_COLS=[
-  ['Kode Tugas',t=>t.kode],['Plat Mobil',t=>t.plat],['Nama Lengkap Vendor',t=>t.vendor],['Kode DP kirim',t=>t.kKirim],['Nama DP kirim',t=>t.dp],
+  ['Kode Tugas',t=>t.kode],['Mobil (samaran)',t=>t.plat],['Nama Lengkap Vendor',t=>t.vendor],['Kode DP kirim',t=>t.kKirim],['Nama DP kirim',t=>t.dp],
   ['Keberangkatan Aktual',t=>t.brk],['Kode DP sampai',t=>t.kSampai],['Nama Dropoint',t=>t.tujuan],['Jumlah AWB Load',t=>t.awb,1],['Waktu Tiba Aktual',t=>t.tiba],['Nama Model Mobil',t=>t.model],
   ['Tipe Tugas*',t=>t.tipe],['Bisnis*',t=>t.bisnis],['Jadwal Berangkat*',t=>t.jadwal],['Telat Berangkat (mnt)*',t=>t.telatBrk,1],['Tempuh (mnt)*',t=>t.tempuh,1],
   ['Tiba Rencana*',t=>t.tibaRen],['Telat Tiba (mnt)*',t=>t.telatTiba,1],['Paket TPTW*',t=>t.tp||null,1],['Telat TPTW*',t=>t.tp?t.tt:null,1],['Ritase dilayani*',t=>[...t.rits].map(r=>RITN[r][1]).join(', ')]

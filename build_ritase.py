@@ -23,6 +23,9 @@ SRC_MASTER = ROOT / "Master_Data.xlsx"
 SRC_RITASE = Path(r"D:/JnT File/TPTW Analysis/Data_Ritase_Terupdate.xlsx")
 TEMPLATE = ROOT / "src" / "ritase_template.html"
 OUT = ROOT / "ritase.html"
+# Plat asli -> nama samaran (MBL-0001, ...). Disimpan lokal & di .gitignore agar samaran tetap
+# sama antar-build dan plat asli tidak pernah ikut ke GitHub.
+ALIAS_FILE = ROOT / "plat_alias.json"
 
 GW_JKT = {"JAT_GATEWAY", "JKS_TRANSIT_CENTER", "JST_TRANSIT_CENTER", "JST_GATEWAY", "JKT_GATEWAY", "JRT_GATEWAY"}
 MATCH_TOL = pd.Timedelta(minutes=5)  # toleransi jam berangkat TPTW vs Transportasi
@@ -35,6 +38,15 @@ CAUSES = [
     "Tiba telat <= 1 menit",
     "Waktu tempuh tidak cukup",
 ]
+
+
+def plat_alias(plates):
+    """Beri nama samaran per plat; plat baru ditambahkan di akhir sehingga samaran lama tidak berubah."""
+    alias = json.loads(ALIAS_FILE.read_text(encoding="utf-8")) if ALIAS_FILE.exists() else {}
+    for p in sorted({str(p).strip().upper() for p in plates if pd.notna(p)} - set(alias)):
+        alias[p] = f"MBL-{len(alias) + 1:04d}"
+    ALIAS_FILE.write_text(json.dumps(alias, indent=0, ensure_ascii=False), encoding="utf-8")
+    return lambda p: alias[str(p).strip().upper()] if pd.notna(p) else None
 
 
 def ts(s):
@@ -152,6 +164,7 @@ def main():
         x = pd.read_excel(SRC_MASTER, sheet_name=s).iloc[:, [1, 2]].dropna()
         rm.update({str(b).strip(): str(a).strip() for a, b in x.values})
     scheme = ritase_scheme(d)
+    mobil = plat_alias(t["Plat Mobil"])
     dps = sorted(set(d["Penanggung Jawab"]) | set(t["Nama DP keberangkatan"]))
 
     data = {
@@ -176,7 +189,7 @@ def main():
         # [kode, plat, vendor, kodeDpKirim, dpKirim, berangkat, kodeDpSampai, dropoint, awbLoad, tiba, model,
         #  tipeTugas, bisnis, jadwal, tibaRencana, tempuh, telatBerangkat, telatTiba, status]
         "trips": [
-            [r["Kode Tugas"], r["Plat Mobil"] if pd.notna(r["Plat Mobil"]) else None,
+            [r["Kode Tugas"], mobil(r["Plat Mobil"]),
              r["Nama Lengkap Vendor"] if pd.notna(r["Nama Lengkap Vendor"]) else None,
              r["Kode DP kirim mobil"], r["Nama DP keberangkatan"], ts(r["Keberangkatan Aktual Mobil"]),
              r["Kode DP Sampai mobil"], r["Nama Dropoint"], num(r["Jumlah AWB Load"]), ts(r["Waktu Tiba Aktual"]),

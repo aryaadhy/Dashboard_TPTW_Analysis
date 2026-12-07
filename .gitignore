@@ -2,3 +2,6 @@
 Master_Data.xlsx
 *.xlsx
 ~$*.xlsx
+
+# Pemetaan plat asli -> samaran (jangan di-upload)
+plat_alias.json
