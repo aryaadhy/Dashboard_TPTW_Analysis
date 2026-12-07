@@ -23,6 +23,9 @@ header.top .hin{max-width:1600px;margin:0 auto;padding:14px 20px;display:flex;al
 header.top .brand{font-weight:800;font-style:italic;font-size:18px;letter-spacing:.5px;background:#fff;color:var(--accent);padding:3px 10px;border-radius:4px}
 header.top h1{font-size:20px;margin:0;font-weight:700}
 header.top .sub{color:rgba(255,255,255,.88);margin-left:auto}
+nav.tabs{display:flex;gap:4px;max-width:1600px;margin:0 auto;padding:0 20px}
+nav.tabs a{color:#fff;text-decoration:none;padding:7px 14px;border-radius:6px 6px 0 0;font-weight:600;font-size:13px;background:rgba(255,255,255,.14)}
+nav.tabs a.on{background:var(--page);color:var(--accent)}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 18px;margin-bottom:16px}
 .sec-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:15px;font-weight:600;margin:0 0 12px;padding-left:9px;border-left:3px solid var(--accent)}
 .sec-title .hint{font-weight:400;color:var(--ink2);font-size:12.5px}
@@ -136,7 +139,9 @@ table.heat tr:hover td.name{color:var(--accent)}
   <span class="brand">J&amp;T Express</span>
   <h1>Dashboard TPTW Agent 40 Jakarta</h1>
   <span class="sub" id="subtitle"></span>
-</div></header>
+</div>
+<nav class="tabs"><a href="index.html" class="on">Dashboard TPTW</a><a href="ritase.html">Analisis Ritase</a></nav>
+</header>
 <div class="wrap">
 
   <div class="card">

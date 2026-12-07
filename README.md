@@ -19,3 +19,20 @@ Link online (GitHub Pages): https://aryaadhy.github.io/Dashboard_TPTW_Analysis/
 
 % TPTW = Tepat / Seharusnya Kirim. Target default 98% (bisa diubah di filter).
 Template ada di `src/dashboard_template.html`.
+
+## Halaman Analisis Ritase (`ritase.html`)
+Ritase mana yang bermasalah per DP, digabung dengan jam keberangkatan armada.
+
+1. Letakkan di folder ini: `Transportasi Jalur Cabang.xlsx` (Laporan Pengiriman Rute Internal) dan `TPTW_MTD_Full.xlsx` (TPTW (New)(Detail)).
+2. Jalankan `python build_ritase.py`, lalu commit dan push `ritase.html`.
+3. Buka lewat tab **Analisis Ritase** di dashboard, atau https://aryaadhy.github.io/Dashboard_TPTW_Analysis/ritase.html
+
+Semua file `.xlsx` ada di `.gitignore`, jadi data mentah tidak ikut ter-upload. Hanya ringkasan per truk yang masuk ke `ritase.html`.
+Skema 2/3 rit diambil dari `D:/JnT File/TPTW Analysis/Data_Ritase_Terupdate.xlsx` bila ada. DP yang tidak tercantum dideteksi dari data.
+
+Isi halaman:
+- **Ritase Bermasalah per DP**: % telat per jendela SLA (Rit 1 20:00, Rit 2 23:59, Rit akhir 03:00 H+1, No RIT/DP-DP).
+- **Penyebab Telat per Ritase**: satu penyebab per paket (GW luar Jakarta → miss scan → keberangkatan kosong → data janggal → truk berangkat setelah batas → telat ≤ 1 menit → waktu tempuh tidak cukup).
+- **Jam Berangkat Paling Lambat** per DP × GW × ritase = batas SLA − waktu tempuh P80.
+- **Truk per Ritase**: setiap truk dengan jam berangkat, tiba, batas, dan paket telat, dicocokkan ke Kode Tugas, Plat, Vendor dan Model di file Transportasi (DP + GW sama, selisih jam berangkat ≤ 5 menit).
+- **Jadwal Keberangkatan Armada**: semua keberangkatan aktual dari DP, plus kolom tempuh, telat berangkat/tiba, dan paket TPTW di truk itu. Bisa diunduh sebagai CSV.

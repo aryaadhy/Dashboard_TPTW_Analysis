@@ -1,0 +1,206 @@
+"""Bangun ritase.html: analisis ritase bermasalah per DP.
+
+Sumber (tidak di-upload ke GitHub):
+  - Transportasi Jalur Cabang.xlsx : laporan pengiriman rute internal (jam keberangkatan armada)
+  - TPTW_MTD_Full.xlsx             : file TPTW (New)(Detail)
+  - Master_Data.xlsx               : pemetaan DP -> RM
+  - Data_Ritase_Terupdate.xlsx     : skema ritase resmi (opsional, di luar repo)
+
+Jalankan:  python build_ritase.py
+Hasil di-embed ke ritase.html (ringkasan per truk, bukan per resi).
+"""
+import json
+from datetime import datetime
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parent
+SRC_TRANS = ROOT / "Transportasi Jalur Cabang.xlsx"
+SRC_TPTW = ROOT / "TPTW_MTD_Full.xlsx"
+SRC_MASTER = ROOT / "Master_Data.xlsx"
+SRC_RITASE = Path(r"D:/JnT File/TPTW Analysis/Data_Ritase_Terupdate.xlsx")
+TEMPLATE = ROOT / "src" / "ritase_template.html"
+OUT = ROOT / "ritase.html"
+
+GW_JKT = {"JAT_GATEWAY", "JKS_TRANSIT_CENTER", "JST_TRANSIT_CENTER", "JST_GATEWAY", "JKT_GATEWAY", "JRT_GATEWAY"}
+MATCH_TOL = pd.Timedelta(minutes=5)  # toleransi jam berangkat TPTW vs Transportasi
+CAUSES = [
+    "GW di luar Jakarta",
+    "Miss scan pickup",
+    "Keberangkatan kosong",
+    "Data janggal (berangkat > tiba)",
+    "Truk berangkat setelah batas",
+    "Tiba telat <= 1 menit",
+    "Waktu tempuh tidak cukup",
+]
+
+
+def ts(s):
+    """Datetime -> 'YYYY-MM-DD HH:MM:SS' atau None."""
+    return None if pd.isna(s) else s.strftime("%Y-%m-%d %H:%M:%S")
+
+
+def num(v, nd=0):
+    if pd.isna(v):
+        return None
+    return int(round(v)) if nd == 0 else round(float(v), nd)
+
+
+# ---------- 1. Transportasi: jam keberangkatan armada ----------
+def load_transport():
+    t = pd.read_excel(SRC_TRANS, engine="calamine")
+    for c in ["Keberangkatan Aktual Mobil", "Jadwal Keberangkatan Mobil", "Waktu Tiba Aktual", "Waktu Tiba Rencana"]:
+        t[c] = pd.to_datetime(t[c], errors="coerce")
+    # hanya armada yang benar-benar berangkat dari DP (DP -> GW / DP -> DP).
+    # Disaring dari asal, bukan "Jenis Rute": sebagian trip DP -> GW tercatat "penyebaran paket".
+    dari_gw = t["Nama DP keberangkatan"].str.contains("GATEWAY|TRANSIT_CENTER", na=False)
+    t = t[t["Keberangkatan Aktual Mobil"].notna() & ~dari_gw].copy()
+    t["Tipe Tugas"] = t["Nama Tugas"].str.extract(r"\(([^)]*)\)\s*$")[0].fillna("-")
+    t["Tempuh (mnt)"] = (t["Waktu Tiba Aktual"] - t["Keberangkatan Aktual Mobil"]).dt.total_seconds() / 60
+    t["Telat Berangkat (mnt)"] = (t["Keberangkatan Aktual Mobil"] - t["Jadwal Keberangkatan Mobil"]).dt.total_seconds() / 60
+    t["Telat Tiba (mnt)"] = (t["Waktu Tiba Aktual"] - t["Waktu Tiba Rencana"]).dt.total_seconds() / 60
+    return t.sort_values("Keberangkatan Aktual Mobil").reset_index(drop=True)
+
+
+# ---------- 2. TPTW: status per resi -> ringkasan per truk ----------
+def rit_code(batas, kategori):
+    hm = batas.dt.strftime("%H:%M")
+    code = np.select(
+        [hm == "20:00", hm == "21:30", hm == "23:59", hm == "03:00"],
+        ["R1", "R1B", "R2", "RA"],
+        "X",
+    )
+    code = np.where(kategori.isin(["No RIT", "Rute DP-DP"]), "NR", code)
+    return code
+
+
+def penyebab(d):
+    """Satu penyebab per paket telat (urutan prioritas baku), vektorisasi."""
+    K, A, P = d["Waktu Keberangkatan Mobil"], d["Waktu Aktual Sampai GW"], d["Waktu Perencanaan Sampai GW"]
+    gw = d["Nama GW Outgoing"]
+    conds = [
+        gw.notna() & ~gw.isin(GW_JKT),
+        d["Jenis Kategori"].eq("Miss scan pickup"),
+        K.isna(),
+        K > A,
+        K > P,
+        (A - P).dt.total_seconds() <= 60,
+    ]
+    return np.select(conds, range(6), 6)
+
+
+def load_tptw():
+    d = pd.read_excel(SRC_TPTW, engine="calamine", dtype={"No. Waybill": str})
+    d = d[~d["No. Waybill"].str.startswith("JX45", na=False)].copy()  # aturan laporan resmi
+    d["Telat"] = d["Apakah Pengiriman Tepat Waktu"].ne("Y") & d["Waktu Aktual Sampai GW"].notna()
+    d["Rit"] = rit_code(d["Waktu Perencanaan Sampai GW"], d["Jenis Kategori"].fillna(""))
+    d["Sebab"] = -1
+    d.loc[d["Telat"], "Sebab"] = penyebab(d[d["Telat"]])
+    return d
+
+
+def ritase_scheme(d):
+    """Skema 2/3 rit per DP: file resmi, lalu deteksi dari data (pickup 16-19:59 kategori normal)."""
+    out = {}
+    if SRC_RITASE.exists():
+        r = pd.read_excel(SRC_RITASE, sheet_name="Summary")
+        rit = pd.to_numeric(r["Aktif Ritase"], errors="coerce").fillna(pd.to_numeric(r["Tidak Aktif Ritase"], errors="coerce"))
+        out = {s: [int(v), "resmi"] for s, v in zip(r["Station"], rit) if pd.notna(v)}
+    n = d[d["Jenis Kategori"].isna() & d["Waktu Pickup"].dt.hour.between(16, 19)]
+    for dp, g in n.groupby("Penanggung Jawab"):
+        if dp in out:
+            continue
+        hm = g["Waktu Perencanaan Sampai GW"].dt.strftime("%H:%M")
+        v3, v2 = (hm == "23:59").sum(), (hm == "03:00").sum()
+        if v3 or v2:
+            out[dp] = [3 if v3 > v2 else 2, "deteksi"]
+    return out
+
+
+def main():
+    t = load_transport()
+    d = load_tptw()
+
+    # truk (kelompok resi) dalam TPTW: sama DP, GW, berangkat, tiba, batas, rit
+    keys = ["Tanggal", "Penanggung Jawab", "Nama GW Outgoing", "Waktu Keberangkatan Mobil",
+            "Waktu Aktual Sampai GW", "Waktu Perencanaan Sampai GW", "Rit"]
+    g = d.groupby(keys, dropna=False)
+    grp = g.agg(paket=("Telat", "size"), telat=("Telat", "sum"),
+                pu_min=("Waktu Pickup", "min"), pu_max=("Waktu Pickup", "max")).reset_index()
+    sebab = (d[d["Telat"]].groupby(keys, dropna=False)["Sebab"].value_counts().unstack(fill_value=0)
+             .reindex(columns=range(len(CAUSES)), fill_value=0))
+    grp = grp.merge(sebab.reset_index(), on=keys, how="left").fillna({i: 0 for i in range(len(CAUSES))})
+
+    # cocokkan ke armada di file Transportasi: DP + GW sama, jam berangkat terdekat <= 5 menit
+    trips = t[["Nama DP keberangkatan", "Nama Dropoint", "Keberangkatan Aktual Mobil"]].copy()
+    trips["trip"] = trips.index
+    has = grp["Waktu Keberangkatan Mobil"].notna() & grp["Nama GW Outgoing"].notna()
+    left = grp[has].reset_index().sort_values("Waktu Keberangkatan Mobil")
+    m = pd.merge_asof(left, trips.sort_values("Keberangkatan Aktual Mobil"),
+                      left_on="Waktu Keberangkatan Mobil", right_on="Keberangkatan Aktual Mobil",
+                      left_by=["Penanggung Jawab", "Nama GW Outgoing"],
+                      right_by=["Nama DP keberangkatan", "Nama Dropoint"],
+                      direction="nearest", tolerance=MATCH_TOL)
+    grp["trip"] = -1
+    grp.loc[m["index"], "trip"] = m["trip"].fillna(-1).astype(int).values
+
+    # RM dari Master_Data (sheet outgoing & retur)
+    rm = {}
+    for s in ["MONTHLY", "MONTHLY_RETUR"]:
+        x = pd.read_excel(SRC_MASTER, sheet_name=s).iloc[:, [1, 2]].dropna()
+        rm.update({str(b).strip(): str(a).strip() for a, b in x.values})
+    scheme = ritase_scheme(d)
+    dps = sorted(set(d["Penanggung Jawab"]) | set(t["Nama DP keberangkatan"]))
+
+    data = {
+        "meta": {
+            "built": datetime.now().strftime("%Y-%m-%d %H:%M"),
+            "tptwDates": sorted(d["Tanggal"].dt.strftime("%Y-%m-%d").unique().tolist()),
+            "transFrom": ts(t["Keberangkatan Aktual Mobil"].min()),
+            "transTo": ts(t["Keberangkatan Aktual Mobil"].max()),
+            "causes": CAUSES,
+            "tolMin": int(MATCH_TOL.total_seconds() // 60),
+        },
+        "dp": {dp: [rm.get(dp, "-"), *(scheme.get(dp, [None, "-"]))] for dp in dps},
+        # [tgl, dp, gw, berangkat, tiba, batas, rit, paket, telat, sebab[7], pickupMin, pickupMax, tripIdx]
+        "grp": [
+            [r["Tanggal"].strftime("%Y-%m-%d"), r["Penanggung Jawab"],
+             None if pd.isna(r["Nama GW Outgoing"]) else r["Nama GW Outgoing"],
+             ts(r["Waktu Keberangkatan Mobil"]), ts(r["Waktu Aktual Sampai GW"]), ts(r["Waktu Perencanaan Sampai GW"]),
+             r["Rit"], int(r["paket"]), int(r["telat"]), [int(r[i]) for i in range(len(CAUSES))],
+             ts(r["pu_min"]), ts(r["pu_max"]), int(r["trip"])]
+            for _, r in grp.iterrows()
+        ],
+        # [kode, plat, vendor, kodeDpKirim, dpKirim, berangkat, kodeDpSampai, dropoint, awbLoad, tiba, model,
+        #  tipeTugas, bisnis, jadwal, tibaRencana, tempuh, telatBerangkat, telatTiba, status]
+        "trips": [
+            [r["Kode Tugas"], r["Plat Mobil"] if pd.notna(r["Plat Mobil"]) else None,
+             r["Nama Lengkap Vendor"] if pd.notna(r["Nama Lengkap Vendor"]) else None,
+             r["Kode DP kirim mobil"], r["Nama DP keberangkatan"], ts(r["Keberangkatan Aktual Mobil"]),
+             r["Kode DP Sampai mobil"], r["Nama Dropoint"], num(r["Jumlah AWB Load"]), ts(r["Waktu Tiba Aktual"]),
+             r["Nama Model Mobil"] if pd.notna(r["Nama Model Mobil"]) else None,
+             r["Tipe Tugas"], r["Kepemilikan Bisnis"], ts(r["Jadwal Keberangkatan Mobil"]), ts(r["Waktu Tiba Rencana"]),
+             num(r["Tempuh (mnt)"]), num(r["Telat Berangkat (mnt)"]), num(r["Telat Tiba (mnt)"]), r["Status tugas."]]
+            for _, r in t.iterrows()
+        ],
+    }
+
+    html = TEMPLATE.read_text(encoding="utf-8")
+    html = html.replace("/*__DATA__*/null", json.dumps(data, separators=(",", ":"), ensure_ascii=False))
+    OUT.write_text(html, encoding="utf-8")
+
+    with_k = grp["Waktu Keberangkatan Mobil"].notna()
+    matched = grp["trip"] >= 0
+    print(f"Armada berangkat dari DP: {len(t)} tugas, {data['meta']['transFrom']} s/d {data['meta']['transTo']}")
+    print(f"TPTW: {len(d)} resi, {int(d['Telat'].sum())} telat, tanggal {data['meta']['tptwDates']}")
+    print(f"Kelompok truk TPTW: {len(grp)}; resi dgn jam berangkat cocok ke Transportasi: "
+          f"{int(grp.loc[matched, 'paket'].sum())}/{int(grp.loc[with_k, 'paket'].sum())}")
+    print(f"Skema ritase: {sum(1 for v in scheme.values() if v[1] == 'resmi')} resmi, "
+          f"{sum(1 for v in scheme.values() if v[1] == 'deteksi')} deteksi")
+    print(f"Ditulis: {OUT} ({OUT.stat().st_size // 1024} KB)")
+
+
+if __name__ == "__main__":
+    main()
