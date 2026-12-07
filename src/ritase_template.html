@@ -51,6 +51,9 @@ table.t th{position:sticky;top:0;background:var(--surface);z-index:1;font-weight
 table.t td{padding:6px 8px;border-bottom:1px solid var(--grid);white-space:nowrap}
 table.t td.n,table.t th.n{text-align:right}
 table.t td.c,table.t th.c{text-align:center}
+#causeTbl td.cell{min-width:62px}
+#causeTbl td.why{min-width:190px}
+table.t td.why{white-space:normal;min-width:220px;max-width:320px;line-height:1.35}
 table.t tr.click{cursor:pointer}
 table.t tr.click:hover td{background:color-mix(in srgb,var(--accent) 5%,transparent)}
 table.t tr.sel td{background:color-mix(in srgb,var(--accent) 9%,transparent)}
@@ -115,7 +118,7 @@ label.cb input{accent-color:var(--accent)}
 
   <div class="card">
     <div class="sec-title">Ritase Bermasalah per DP
-      <span class="hint">% paket telat per jendela SLA. Kotak bergaris tebal = ritase dengan paket telat terbanyak di DP itu. Klik baris untuk melihat detail DP.</span>
+      <span class="hint">Angka besar = berapa persen paket yang telat di tiap ritase. Kotak bergaris tebal = ritase yang paling banyak paket telatnya di DP itu. Klik nama DP untuk melihat detailnya.</span>
     </div>
     <div class="legend" id="legend"></div>
     <div class="tblwrap tall"><table class="t" id="dpTbl"></table></div>
@@ -124,9 +127,9 @@ label.cb input{accent-color:var(--accent)}
 
   <div class="row2">
     <div class="card">
-      <div class="sec-title">Penyebab Telat per Ritase <span class="hint">Jumlah paket telat; % = dari total paket telat di kolom itu</span></div>
+      <div class="sec-title">Penyebab Telat per Ritase <span class="hint">Berapa paket yang telat dan apa alasannya. Persen = bagian dari semua paket telat di ritase itu.</span></div>
       <div class="tblwrap"><table class="t" id="causeTbl"></table></div>
-      <div class="note">Satu penyebab per paket, diperiksa berurutan dari atas ke bawah.</div>
+      <div class="note">Setiap paket telat hanya diberi satu alasan. Alasan dicek sesuai urutan dari atas ke bawah; alasan pertama yang cocok yang dipakai.</div>
     </div>
     <div class="card">
       <div class="sec-title">Jam Berangkat Paling Lambat <span class="hint" id="recHint"></span></div>
@@ -136,7 +139,7 @@ label.cb input{accent-color:var(--accent)}
 
   <div class="card">
     <div class="sec-title">Truk per Ritase
-      <span class="hint">Satu baris = satu truk untuk satu jendela SLA. Data armada diambil dari file Transportasi (cocok bila DP + GW sama dan jam berangkat selisih &le; <span id="tolMin"></span> menit).</span>
+      <span class="hint">Satu baris = satu mobil yang membawa paket untuk satu ritase. Data mobil (kode tugas, vendor, model) diambil dari file Transportasi bila DP dan GW-nya sama dan jam berangkatnya beda paling banyak <span id="tolMin"></span> menit.</span>
       <div class="right"><label class="cb"><input type="checkbox" id="onlyLate" checked> Hanya truk dengan paket telat</label></div>
     </div>
     <div class="tblwrap tall"><table class="t" id="truckTbl"></table></div>
@@ -155,13 +158,13 @@ label.cb input{accent-color:var(--accent)}
     </div>
     <div class="tblwrap tall"><table class="t" id="armTbl"></table></div>
     <div class="pager" id="armPager"></div>
-    <div class="note">DP kirim &amp; RM ikut filter di atas. Kolom bertanda * adalah tambahan untuk analisis: <b>Tempuh</b> = Tiba Aktual &minus; Berangkat Aktual; <b>Telat Berangkat/Tiba</b> = selisih terhadap jadwal/rencana (positif = telat); <b>Paket TPTW</b> = resi di file TPTW yang naik truk ini. <b>Mobil</b> = nama samaran plat mobil (samaran sama = mobil yang sama).</div>
+    <div class="note">Tabel ini ikut filter RM dan DP di atas. Kolom bertanda * adalah tambahan: <b>Tempuh</b> = lama perjalanan dari berangkat sampai tiba. <b>Telat Berangkat / Telat Tiba</b> = berapa menit lebih lambat dari jadwal (angka merah = telat, minus = lebih cepat). <b>Paket TPTW</b> = jumlah paket di laporan TPTW yang naik mobil ini. <b>Mobil</b> = nama samaran plat mobil; nama samaran yang sama berarti mobilnya sama.</div>
   </div>
 </div>
 
 <script>
 const DATA = /*__DATA__*/null;
-const RIT = [['R1','Rit 1','batas 20:00'],['R1B','Rit 1 khusus','batas 21:30'],['R2','Rit 2','batas 23:59'],['RA','Rit akhir','batas 03:00 H+1'],['NR','No RIT / DP-DP','batas 03:00 H+1'],['X','Lainnya','batas lain']];
+const RIT = [['R1','Rit 1','sampai GW maks. 20:00'],['R1B','Rit 1 khusus','sampai GW maks. 21:30'],['R2','Rit 2','sampai GW maks. 23:59'],['RA','Rit akhir','sampai GW maks. 03:00 besoknya'],['NR','No RIT / DP-DP','sampai GW maks. 03:00 besoknya'],['X','Lainnya','batas lain']];
 const RITN = Object.fromEntries(RIT.map(r=>[r[0],r]));
 const BULAN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 const $ = id => document.getElementById(id);
@@ -218,7 +221,7 @@ function shade(p){ // p = % telat
   for(let i=1;i<STEPS.length;i++) if(p<STEPS[i][0]) return [`var(${STEPS[i][1]})`, i>=4?'#fff':'var(--ink)'];
   return ['var(--t5)','#fff'];
 }
-$('legend').innerHTML = '<span style="margin-right:6px">% paket telat:</span>'+STEPS.map(s=>`<span class="it"><span class="sw" style="background:var(${s[1]});border:1px solid var(--border)"></span>${s[2]}</span>`).join('')+'<span class="it">· angka kecil = telat / paket</span>';
+$('legend').innerHTML = '<span style="margin-right:6px">% paket telat:</span>'+STEPS.map(s=>`<span class="it"><span class="sw" style="background:var(${s[1]});border:1px solid var(--border)"></span>${s[2]}</span>`).join('')+'<span class="it">· angka kecil = paket telat / semua paket</span>';
 
 function sum(rows,f){ let k=0,t=0; for(const r of rows){k+=r.paket;t+=r.telat;} return {k,t}; }
 function pager(el, total, per, page, set){
@@ -244,7 +247,7 @@ function renderKPI(rows){
     ['Paket Telat',`<span class="bad-t">${fmt(t)}</span>`,pct(t,k)+' dari paket'],
     ['% TPTW',`<span class="${p>=98?'good-t':'bad-t'}">${pct(k-t,k,2)}</span>`,'target 98%'],
     ['Ritase Paling Bermasalah', worst&&worst.t? `<span style="font-size:24px">${esc(worst.r[1])}</span>`:'-', worst&&worst.t? `${fmt(worst.t)} telat (${pct(worst.t,worst.k)} dari ${fmt(worst.k)} paket) · ${worst.r[2]}`:'tidak ada paket telat'],
-    ['Truk Membawa Paket Telat',fmt(tl),`dari ${fmt(trucks.size)} truk · ${fmt(noBrk)} paket telat tanpa jam berangkat`],
+    ['Mobil yang Membawa Paket Telat',fmt(tl),`dari ${fmt(trucks.size)} mobil · ${fmt(noBrk)} paket telat tanpa catatan jam berangkat`],
   ].map(([l,v,m])=>`<div class="kpi"><div class="lbl">${l}</div><div class="val">${v}</div><div class="meta">${m}</div></div>`).join('');
   $('kpiHint').textContent = (S.date==='ALL'?'Semua tanggal ('+DATA.meta.tptwDates.map(dmy).join(', ')+')':dmy(S.date))+(S.dp!=='ALL'?' · '+S.dp:S.rm!=='ALL'?' · RM '+S.rm:'');
 }
@@ -261,18 +264,18 @@ function renderDP(rows){
   const ents=[...m.values()].sort((a,b)=>b.t-a.t||a.dp.localeCompare(b.dp));
   const per=20, page=Math.min(S.dpPage,Math.max(1,Math.ceil(ents.length/per)));
   let h='<thead><tr><th>DP</th><th>RM</th><th class="c">Skema</th>'+cols.map(c=>`<th class="c" title="${c[2]}">${c[1]}<br><span style="font-size:10.5px">${c[2]}</span></th>`).join('')+
-    '<th class="n">Paket</th><th class="n">Telat</th><th class="n">% TPTW</th><th>Ritase terburuk</th><th>Penyebab utama</th></tr></thead><tbody>';
+    '<th class="n">Paket</th><th class="n">Telat</th><th class="n">% TPTW</th><th>Ritase paling bermasalah</th><th>Alasan telat utama</th></tr></thead><tbody>';
   for(const e of ents.slice((page-1)*per,page*per)){
     const info=DPI[e.dp]||['-',null,'-'];
     const worst=Object.entries(e.rit).sort((a,b)=>b[1].t-a[1].t)[0];
     const wk=worst&&worst[1].t>0?worst[0]:null;
     const ci=e.sebab.indexOf(Math.max(...e.sebab));
     const p=e.k?(e.k-e.t)/e.k*100:100;
-    h+=`<tr class="click${e.dp===S.dp?' sel':''}" data-dp="${esc(e.dp)}"><td><b>${esc(e.dp)}</b></td><td>${esc(info[0])}</td><td class="c">${info[1]?info[1]+' rit'+(info[2]==='deteksi'?' <span class="chip" title="Tidak ada di Data_Ritase_Terupdate; dideteksi dari batas SLA paket pickup 16:00-19:59">deteksi</span>':''):'-'}</td>`+
+    h+=`<tr class="click${e.dp===S.dp?' sel':''}" data-dp="${esc(e.dp)}"><td><b>${esc(e.dp)}</b></td><td>${esc(info[0])}</td><td class="c">${info[1]?info[1]+' rit'+(info[2]==='deteksi'?' <span class="chip" title="DP ini tidak ada di daftar ritase resmi, jadi jumlah ritasenya ditebak dari data paket">perkiraan</span>':''):'-'}</td>`+
       cols.map(c=>{ const x=e.rit[c[0]]; if(!x) return '<td class="cell empty">–</td>'; const pp=x.t/x.k*100, [bg,fg]=shade(pp);
         return `<td class="cell${c[0]===wk?' worst':''}" style="background:${bg};color:${fg}" title="${esc(e.dp)} · ${c[1]} (${c[2]}): ${fmt(x.t)} telat dari ${fmt(x.k)} paket"><b>${pct(x.t,x.k)}</b><small>${fmt(x.t)} / ${fmt(x.k)}</small></td>`; }).join('')+
       `<td class="n">${fmt(e.k)}</td><td class="n">${fmt(e.t)}</td><td class="n"><span class="pill ${p>=98?'good':'bad'}">${p.toFixed(2).replace('.',',')}%</span></td>`+
-      `<td>${wk?esc(RITN[wk][1])+' <span class="chip">'+RITN[wk][2]+'</span>':'-'}</td><td>${e.t?esc(C[ci])+' <span class="chip">'+pct(e.sebab[ci],e.t,0)+'</span>':'-'}</td></tr>`;
+      `<td>${wk?esc(RITN[wk][1])+' <span class="chip">'+RITN[wk][2]+'</span>':'-'}</td><td class="why">${e.t?esc(C[ci])+' <span class="chip">'+pct(e.sebab[ci],e.t,0)+'</span>':'-'}</td></tr>`;
   }
   $('dpTbl').innerHTML=h+'</tbody>';
   $('dpTbl').querySelectorAll('tr.click').forEach(tr=>tr.onclick=()=>{ S.dp = S.dp===tr.dataset.dp?'ALL':tr.dataset.dp; S.trPage=S.armPage=1; fillFilters(); render(); $('selDP').scrollIntoView({behavior:'smooth',block:'center'}); });
@@ -286,10 +289,10 @@ function renderCause(rows){
   const tot={}; const cell={}; let all=0;
   for(const g of late){ tot[g.rit]=(tot[g.rit]||0)+g.telat; all+=g.telat; g.sebab.forEach((v,i)=>{ if(v){ const k=i+'|'+g.rit; cell[k]=(cell[k]||0)+v; cell[i+'|ALL']=(cell[i+'|ALL']||0)+v; } }); }
   if(!all){ $('causeTbl').innerHTML='<tbody><tr><td>Tidak ada paket telat pada filter ini.</td></tr></tbody>'; return; }
-  let h='<thead><tr><th>Penyebab</th>'+cols.map(c=>`<th class="c">${c[1]}</th>`).join('')+'<th class="c">Total</th></tr></thead><tbody>';
+  let h='<thead><tr><th>Alasan telat</th>'+cols.map(c=>`<th class="c">${c[1]}</th>`).join('')+'<th class="c">Total</th></tr></thead><tbody>';
   C.forEach((name,i)=>{
     if(!cell[i+'|ALL']) return;
-    h+=`<tr><td>${i+1}. ${esc(name)}</td>`+[...cols.map(c=>[c[0],tot[c[0]]]),['ALL',all]].map(([k,d])=>{ const v=cell[i+'|'+k]||0; if(!v) return '<td class="cell empty">–</td>'; const p=v/d*100;
+    h+=`<tr><td class="why">${esc(name)}</td>`+[...cols.map(c=>[c[0],tot[c[0]]]),['ALL',all]].map(([k,d])=>{ const v=cell[i+'|'+k]||0; if(!v) return '<td class="cell empty">–</td>'; const p=v/d*100;
       // intensitas ikut porsi dalam kolom
       const [bg,fg]=shade(p>=60?40:p>=30?20:p>=15?7:p>=5?3:1);
       return `<td class="cell" style="background:${bg};color:${fg}"><b>${fmt(v)}</b><small>${pct(v,d,0)}</small></td>`; }).join('')+'</tr>';
@@ -300,8 +303,8 @@ function renderCause(rows){
 
 // ---------- rekomendasi jam berangkat ----------
 function renderRecs(rows){
-  if(S.dp==='ALL'){ $('recHint').textContent=''; $('recs').innerHTML='<div class="note" style="margin:0">Pilih satu DP (filter atau klik baris di tabel) untuk melihat jam berangkat paling lambat per GW dan ritase.</div>'; return; }
-  $('recHint').textContent='DP '+S.dp+' · batas SLA − waktu tempuh P80';
+  if(S.dp==='ALL'){ $('recHint').textContent=''; $('recs').innerHTML='<div class="note" style="margin:0">Pilih satu DP (lewat filter atau klik nama DP di tabel atas) untuk melihat jam berapa mobil paling lambat harus berangkat ke tiap GW.</div>'; return; }
+  $('recHint').textContent='DP '+S.dp+' · jam batas sampai GW dikurangi lama perjalanan';
   // waktu tempuh DP -> GW dari file Transportasi (semua tanggal), cadangan: dari TPTW (tiba - berangkat)
   const temp={};
   for(const t of T) if(t.dp===S.dp && t.tempuh!=null && t.tempuh>0) (temp[t.tujuan]||(temp[t.tujuan]=[])).push(t.tempuh);
@@ -321,9 +324,9 @@ function renderRecs(rows){
     const rel=medOff==null?'':medOff>=0? `${relDur(medOff)} sebelum batas` : `${relDur(-medOff)} setelah batas`;
     return `<div class="rec"><div class="h"><span>${esc(o.gw)}</span><span class="chip">${RITN[o.rit][1]} · ${RITN[o.rit][2]}</span></div>
       <div class="mt" style="margin-top:4px">Berangkat paling lambat</div><div class="big">${latest}</div>
-      <div class="mt">Tempuh ke ${esc(o.gw)}: median ${med!=null?Math.round(med):'-'} mnt, P80 ${p80!=null?Math.round(p80):'-'} mnt (${src?src[1].length+' trip, sumber '+src[0]:'tidak ada data'})</div>
-      <div class="mt">Median berangkat aktual: <b class="${risky?'bad-t':''}">${medBrk}</b>${rel?` <span class="${medOff<0?'bad-t':''}">(${rel})</span>`:''} · ${o.off.length} truk · ${fmt(o.t)} telat dari ${fmt(o.k)} paket</div></div>`;
-  }).join('')+'</div><div class="note">P80 = 80% perjalanan selesai dalam waktu ini. Merah = median jam berangkat aktual sudah lewat jam paling lambat. Hanya GW Jakarta; paket ke GW luar Jakarta lihat tabel Truk per Ritase.</div>';
+      <div class="mt">Lama perjalanan ke ${esc(o.gw)}: biasanya ${med!=null?Math.round(med):'-'} menit, cukup aman dihitung ${p80!=null?Math.round(p80):'-'} menit (${src?'dari '+src[1].length+' perjalanan':'tidak ada data'})</div>
+      <div class="mt">Kenyataannya mobil biasanya berangkat jam <b class="${risky?'bad-t':''}">${medBrk}</b>${rel?` <span class="${medOff<0?'bad-t':''}">(${rel})</span>`:''} · ${o.off.length} mobil · ${fmt(o.t)} dari ${fmt(o.k)} paket telat</div></div>`;
+  }).join('')+'</div><div class="note">Cara hitung: jam batas paket harus sampai di GW, dikurangi lama perjalanan yang cukup untuk 8 dari 10 perjalanan. Teks merah = mobil biasanya berangkat lebih lambat dari jam ini, jadi paketnya telat. Hanya untuk GW Jakarta.</div>';
 }
 
 // ---------- truk per ritase ----------
@@ -332,7 +335,7 @@ function renderTrucks(rows){
   let ents=rows.filter(g=>!only||g.telat>0);
   ents.sort((a,b)=>b.telat-a.telat||(a.brk||'').localeCompare(b.brk||''));
   const per=25, page=Math.min(S.trPage,Math.max(1,Math.ceil(ents.length/per)));
-  let h='<thead><tr><th>Tgl TPTW</th><th>DP</th><th>Ritase</th><th>GW</th><th>Pickup (min–max)</th><th>Berangkat</th><th>Tiba Aktual</th><th>Batas</th><th class="n">Tiba vs batas</th><th class="n">Paket</th><th class="n">Telat</th><th>Penyebab utama</th><th>Kode Tugas</th><th title="Nama samaran plat mobil; samaran yang sama = mobil yang sama">Mobil</th><th>Vendor</th><th>Model</th><th class="n">AWB Load</th><th class="n">Tempuh</th></tr></thead><tbody>';
+  let h='<thead><tr><th>Tgl TPTW</th><th>DP</th><th>Ritase</th><th>GW</th><th>Jam pickup (paling awal – paling akhir)</th><th>Berangkat</th><th>Tiba Aktual</th><th>Batas sampai GW</th><th class="n" title="Plus = sampai GW lewat batas (telat), minus = sampai sebelum batas">Selisih dari batas</th><th class="n">Paket</th><th class="n">Telat</th><th>Alasan telat utama</th><th>Kode Tugas</th><th title="Nama samaran plat mobil; samaran yang sama = mobil yang sama">Mobil</th><th>Vendor</th><th>Model</th><th class="n">AWB Load</th><th class="n">Tempuh</th></tr></thead><tbody>';
   for(const g of ents.slice((page-1)*per,page*per)){
     const t=g.trip>=0?T[g.trip]:null;
     const d=g.tiba?minDiff(g.tiba,g.batas):null;
@@ -341,7 +344,7 @@ function renderTrucks(rows){
     h+=`<tr><td>${dmy(g.tgl)}</td><td>${esc(g.dp)}</td><td>${RITN[g.rit][1]}</td><td>${esc(g.gw||'-')}</td>`+
       `<td>${g.puMin===g.puMax?dt(g.puMin):dt(g.puMin)+' – '+dt(g.puMax)}</td><td>${g.brk?dt(g.brk):'<span class="pill na">kosong</span>'}</td><td>${dt(g.tiba)}</td><td>${dt(g.batas)}</td>`+
       `<td class="n">${d==null?'-':`<span class="${d>0?'bad-t':'good-t'}">${d>0?'+':''}${d>=-1&&d<=1&&d!==0?d.toFixed(1).replace('.',','):Math.round(d)} mnt</span>`}</td>`+
-      `<td class="n">${fmt(g.paket)}</td><td class="n">${g.telat?`<b class="bad-t">${fmt(g.telat)}</b>`:'0'}</td><td>${ci>=0?esc(C[ci]):'-'}</td>`+
+      `<td class="n">${fmt(g.paket)}</td><td class="n">${g.telat?`<b class="bad-t">${fmt(g.telat)}</b>`:'0'}</td><td class="why">${ci>=0?esc(C[ci]):'-'}</td>`+
       (t? `<td>${esc(t.kode)}</td><td>${esc(t.plat||'-')}</td><td>${esc(t.vendor||'-')}</td><td>${esc(t.model||'-')}</td><td class="n">${fmt(t.awb)}</td>`
          : `<td colspan="5"><span class="pill na">${g.brk?'tidak ada di file Transportasi':'tanpa jam berangkat'}</span></td>`)+
       `<td class="n">${tempuh==null?'-':tempuh+' mnt'}</td></tr>`;
@@ -399,7 +402,7 @@ function render(){
 }
 $('subtitle').textContent='Data dibangun '+DATA.meta.built;
 $('tolMin').textContent=DATA.meta.tolMin;
-$('srcNote').innerHTML=`Sumber: <b>TPTW_MTD_Full</b> (tanggal ${DATA.meta.tptwDates.map(dmy).join(', ')}) dan <b>Transportasi Jalur Cabang</b> (berangkat ${dt(DATA.meta.transFrom)} s/d ${dt(DATA.meta.transTo)}). Ritase ditentukan dari <i>Waktu Perencanaan Sampai GW</i>; No RIT dan Rute DP-DP dipisah. Telat = status N dengan waktu aktual terisi.`;
+$('srcNote').innerHTML=`Sumber: <b>TPTW_MTD_Full</b> (tanggal ${DATA.meta.tptwDates.map(dmy).join(', ')}) dan <b>Transportasi Jalur Cabang</b> (berangkat ${dt(DATA.meta.transFrom)} s/d ${dt(DATA.meta.transTo)}). Ritase dilihat dari jam batas paket harus sampai di GW. Paket No RIT dan Rute DP-DP dipisah. Paket dihitung telat jika sampai di GW lewat jam batas.`;
 fillFilters(); render();
 </script>
 </body>

@@ -30,13 +30,13 @@ ALIAS_FILE = ROOT / "plat_alias.json"
 GW_JKT = {"JAT_GATEWAY", "JKS_TRANSIT_CENTER", "JST_TRANSIT_CENTER", "JST_GATEWAY", "JKT_GATEWAY", "JRT_GATEWAY"}
 MATCH_TOL = pd.Timedelta(minutes=5)  # toleransi jam berangkat TPTW vs Transportasi
 CAUSES = [
-    "GW di luar Jakarta",
-    "Miss scan pickup",
-    "Keberangkatan kosong",
-    "Data janggal (berangkat > tiba)",
-    "Truk berangkat setelah batas",
-    "Tiba telat <= 1 menit",
-    "Waktu tempuh tidak cukup",
+    "Paket salah tujuan: dikirim ke GW luar Jakarta, jadi sampainya lama",
+    "Paket tidak di-scan saat pickup, jadi otomatis dihitung telat",
+    "Jam berangkat mobil tidak tercatat di sistem",
+    "Data waktu tidak masuk akal: jam berangkat tercatat setelah jam sampai",
+    "Mobil baru berangkat setelah jam paket seharusnya sudah sampai di GW",
+    "Mobil sampai di GW hanya telat kurang dari 1 menit",
+    "Mobil berangkat sebelum batas, tapi terlalu mepet sehingga sampai GW lewat batas",
 ]
 
 
