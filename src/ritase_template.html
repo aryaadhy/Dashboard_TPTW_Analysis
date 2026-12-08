@@ -84,6 +84,43 @@ td.worst{outline:2px solid var(--ink);outline-offset:-3px}
 .rec .h{font-weight:600;display:flex;justify-content:space-between;gap:8px}
 .rec .big{font-size:22px;font-weight:600}
 .rec .mt{color:var(--ink2);font-size:12px}
+/* peringkat (sama dengan dashboard utama) */
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:var(--surface);color:var(--ink);padding:5px 12px;cursor:pointer;font:inherit;font-size:13px;border-left:1px solid var(--border)}
+.seg button:first-child{border-left:0}
+.seg button.on{background:var(--accent);color:#fff}
+.row2.rk{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+table.rank{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+table.rank th{font-weight:500;color:var(--ink2);text-align:left;font-size:12.5px;padding:6px 8px;border-bottom:1px solid var(--grid);white-space:nowrap}
+table.rank td{padding:7px 8px;border-bottom:1px solid var(--grid);white-space:nowrap}
+table.rank td.num,table.rank th.num{text-align:right}
+table.rank .chip{margin-left:6px}
+.top3{display:inline-block;background:var(--accent);color:#fff;font-size:9.5px;font-weight:700;border-radius:8px;padding:0 5px;margin-right:4px;vertical-align:1px}
+.nm.hot{color:var(--accent)}
+.vbar{display:flex;align-items:center;gap:8px}
+.vbar .track{width:90px;height:7px;border-radius:4px;background:var(--grid);overflow:hidden}
+.vbar .fill{height:100%;background:var(--accent);border-radius:4px}
+.best-rm{display:flex;gap:16px;align-items:center;padding:14px;border-radius:8px;background:color-mix(in srgb,var(--accent) 6%,var(--surface));border:1px solid var(--border);margin-bottom:14px}
+.medal{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:16px;color:#fff;background:var(--accent);flex:none}
+.best-rm .name{font-size:18px;font-weight:600}
+.best-rm .big{font-size:30px;font-weight:600;margin-left:auto;text-align:right;white-space:nowrap}
+.best-rm .big small{display:block;font-size:12px;font-weight:400;color:var(--ink2)}
+.dp3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.dpc{border:1px solid var(--border);border-radius:8px;padding:12px;position:relative}
+.dpc .rk{position:absolute;top:10px;right:12px;font-weight:700;color:var(--accent);font-size:20px}
+.dpc .nm{font-weight:600;font-size:14px;padding-right:30px;word-break:break-word}
+.dpc .rmn{font-size:12px;color:var(--ink2);margin-bottom:6px}
+.dpc .pc{font-size:24px;font-weight:600}
+.dpc .mt{font-size:12px;color:var(--ink2)}
+.mini{margin-top:14px}
+.mini h4{margin:0 0 6px;font-size:13px;font-weight:600}
+svg{display:block}
+svg text{fill:var(--ink2);font-size:11px;font-family:inherit}
+svg .grid{stroke:var(--grid);stroke-width:1}
+svg .axis{stroke:var(--axis);stroke-width:1}
+#tip{position:fixed;pointer-events:none;z-index:50;background:var(--surface);color:var(--ink);border:1px solid var(--border);box-shadow:0 4px 18px rgba(0,0,0,.16);border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.5;display:none;max-width:320px;font-variant-numeric:tabular-nums}
+#tip b{font-weight:600}
+#tip .r{display:flex;justify-content:space-between;gap:16px}
 label.cb{display:flex;gap:6px;align-items:center;cursor:pointer}
 label.cb input{accent-color:var(--accent)}
 @media (max-width:1100px){.row2{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.kpi{border-left:0;border-top:1px solid var(--grid)}}
@@ -114,6 +151,26 @@ label.cb input{accent-color:var(--accent)}
   <div class="card">
     <div class="sec-title">Ringkasan <span class="hint" id="kpiHint"></span></div>
     <div class="kpis" id="kpis"></div>
+  </div>
+
+  <div class="row2 rk">
+    <div class="card">
+      <div class="sec-title">Peringkat TPTW Retur
+        <div class="right">
+          <div class="seg" id="segLevel"><button data-v="dp" class="on">DP</button><button data-v="rm">RM</button></div>
+          <div class="seg" id="segSort"><button data-v="best" class="on">Terbaik</button><button data-v="worst">Terburuk</button></div>
+        </div>
+      </div>
+      <table class="rank" id="rankTbl"></table>
+      <div class="pager" id="rankPager"></div>
+    </div>
+    <div class="card">
+      <div class="sec-title">RM Terbaik &amp; 3 DP Terbaik</div>
+      <div id="bestRM"></div>
+      <div class="dp3" id="best3"></div>
+      <div class="note" id="bestNote"></div>
+      <div class="mini"><h4>% paket telat per RM (makin pendek makin baik)</h4><div id="rmChart"></div></div>
+    </div>
   </div>
 
   <div class="card">
@@ -161,6 +218,7 @@ label.cb input{accent-color:var(--accent)}
     <div class="note">Tabel ini ikut filter RM dan DP di atas. Kolom bertanda * adalah tambahan: <b>Tempuh</b> = lama perjalanan dari berangkat sampai tiba. <b>Telat Berangkat / Telat Tiba</b> = berapa menit lebih lambat dari jadwal (angka merah = telat, minus = lebih cepat). <b>Paket TPTW</b> = jumlah paket di laporan TPTW yang naik mobil ini. <b>Mobil</b> = nama samaran plat mobil; nama samaran yang sama berarti mobilnya sama.</div>
   </div>
 </div>
+<div id="tip"></div>
 
 <script>
 const DATA = /*__DATA__*/null;
@@ -191,7 +249,7 @@ const DPI = DATA.dp; // dp -> [rm, skema, sumber]
 const rmOf = dp => (DPI[dp]||['-'])[0];
 const C = DATA.meta.causes;
 
-const S = {date:'ALL', rm:'ALL', dp:'ALL', rit:'ALL', dpPage:1, trPage:1, armPage:1, armDate:'ALL', armGW:'ALL', armQ:''};
+const S = {date:'ALL', rm:'ALL', dp:'ALL', rit:'ALL', rankLevel:'dp', rankSort:'best', rankPage:1, dpPage:1, trPage:1, armPage:1, armDate:'ALL', armGW:'ALL', armQ:''};
 const inScope = (dp) => (S.rm==='ALL'||rmOf(dp)===S.rm) && (S.dp==='ALL'||dp===S.dp);
 const scopeG = () => G.filter(g => (S.date==='ALL'||g.tgl===S.date) && (S.rit==='ALL'||g.rit===S.rit) && inScope(g.dp));
 
@@ -207,11 +265,11 @@ function fillFilters(){
   const rits=RIT.filter(r=>G.some(g=>g.rit===r[0]));
   $('selRit').innerHTML = opt('ALL','Semua ritase',S.rit)+rits.map(r=>opt(r[0],r[1]+' ('+r[2]+')',S.rit)).join('');
 }
-$('selDate').onchange=e=>{S.date=e.target.value; S.dpPage=S.trPage=1; render();};
-$('selRM').onchange=e=>{S.rm=e.target.value; S.dp='ALL'; S.dpPage=S.trPage=S.armPage=1; fillFilters(); render();};
-$('selDP').onchange=e=>{S.dp=e.target.value; S.trPage=S.armPage=1; render();};
-$('selRit').onchange=e=>{S.rit=e.target.value; S.dpPage=S.trPage=1; render();};
-$('reset').onclick=()=>{Object.assign(S,{date:'ALL',rm:'ALL',dp:'ALL',rit:'ALL',dpPage:1,trPage:1,armPage:1}); fillFilters(); render();};
+$('selDate').onchange=e=>{S.date=e.target.value; S.rankPage=S.dpPage=S.trPage=1; render();};
+$('selRM').onchange=e=>{S.rm=e.target.value; S.dp='ALL'; S.rankPage=S.dpPage=S.trPage=S.armPage=1; fillFilters(); render();};
+$('selDP').onchange=e=>{S.dp=e.target.value; S.rankPage=S.trPage=S.armPage=1; render();};
+$('selRit').onchange=e=>{S.rit=e.target.value; S.rankPage=S.dpPage=S.trPage=1; render();};
+$('reset').onclick=()=>{Object.assign(S,{date:'ALL',rm:'ALL',dp:'ALL',rit:'ALL',rankPage:1,dpPage:1,trPage:1,armPage:1}); fillFilters(); render();};
 $('onlyLate').onchange=()=>{S.trPage=1; renderTrucks(scopeG());};
 
 // ---------- warna % telat (satu hue) ----------
@@ -250,6 +308,90 @@ function renderKPI(rows){
     ['Mobil yang Membawa Paket Telat',fmt(tl),`dari ${fmt(trucks.size)} mobil · ${fmt(noBrk)} paket telat tanpa catatan jam berangkat`],
   ].map(([l,v,m])=>`<div class="kpi"><div class="lbl">${l}</div><div class="val">${v}</div><div class="meta">${m}</div></div>`).join('');
   $('kpiHint').textContent = (S.date==='ALL'?'Semua tanggal ('+DATA.meta.tptwDates.map(dmy).join(', ')+')':dmy(S.date))+(S.dp!=='ALL'?' · '+S.dp:S.rm!=='ALL'?' · RM '+S.rm:'');
+}
+
+// ---------- peringkat TPTW Retur (sama dengan dashboard utama) ----------
+const TARGET=.98;
+const fmtP = (v,d=2) => (v==null||isNaN(v)) ? '–' : (v*100).toFixed(d).replace('.',',')+'%';
+function aggBy(rows,key){
+  const m=new Map();
+  for(const g of rows){ const k=key(g); let o=m.get(k); if(!o){o={key:k,k:0,late:0}; m.set(k,o);} o.k+=g.paket; o.late+=g.telat; }
+  for(const o of m.values()){ o.t=o.k-o.late; o.p=o.k? o.t/o.k : null; }
+  return [...m.values()].filter(o=>o.k>0);
+}
+function minVol(list){ if(!list.length) return 0; const v=list.map(o=>o.k).sort((a,b)=>a-b); const med=v[Math.floor((v.length-1)/2)]; return Math.round(med*.10); }
+function rankCmp(sort){ return sort==='best' ? (a,b)=>(b.p-a.p)||(b.k-a.k) : (a,b)=>(a.p-b.p)||(b.k-a.k); }
+function renderRank(rows){
+  const lvl=S.rankLevel;
+  const list=aggBy(rows, g=> lvl==='dp'?g.dp:rmOf(g.dp));
+  const mv = lvl==='dp'? minVol(list) : 0;
+  list.sort(rankCmp(S.rankSort));
+  const maxK=Math.max(1,...list.map(o=>o.k));
+  const per=10, pages=Math.max(1,Math.ceil(list.length/per)); if(S.rankPage>pages) S.rankPage=pages;
+  const dpCount={}; if(lvl==='rm') for(const g of rows) (dpCount[rmOf(g.dp)]||(dpCount[rmOf(g.dp)]=new Set())).add(g.dp);
+  let h=`<tr><th>Peringkat</th><th>${lvl==='dp'?'Nama DP':'Nama RM'}</th>${lvl==='dp'?'<th>RM</th>':'<th class="num">Jml DP</th>'}<th>Seharusnya Kirim</th><th class="num">Telat</th><th class="num">% TPTW</th></tr>`;
+  list.slice((S.rankPage-1)*per, S.rankPage*per).forEach((o,i)=>{
+    const rk=(S.rankPage-1)*per+i+1, hot=rk<=3, ok=o.p>=TARGET;
+    const extra = lvl==='dp' ? `<td style="color:var(--ink2);font-size:12.5px">${esc(rmOf(o.key))}</td>` : `<td class="num">${dpCount[o.key].size}</td>`;
+    h+=`<tr><td>${hot?`<span class="top3">${S.rankSort==='best'?'TOP':'LOW'}</span>`:''}${rk}</td>
+      <td class="nm ${hot?'hot':''}">${esc(o.key)}${lvl==='dp'&&o.k<mv?'<span class="chip" title="Di bawah volume minimum untuk 3 DP Terbaik">vol. kecil</span>':''}</td>${extra}
+      <td><div class="vbar"><div class="track"><div class="fill" style="width:${(o.k/maxK*100).toFixed(1)}%"></div></div><span>${fmt(o.k)}</span></div></td>
+      <td class="num">${fmt(o.late)}</td>
+      <td class="num"><span class="pill ${ok?'good':'bad'}">${ok?'✓':'✕'} ${fmtP(o.p)}</span></td></tr>`;
+  });
+  if(!list.length) h+='<tr><td colspan="6" style="color:var(--ink2)">Tidak ada data.</td></tr>';
+  $('rankTbl').innerHTML=h;
+  pager('rankPager',list.length,per,S.rankPage,p=>{S.rankPage=p; renderRank(scopeG());});
+}
+function segBtn(id,key){ $(id).addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return; S[key]=b.dataset.v; S.rankPage=1; $(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); renderRank(scopeG());}); }
+segBtn('segLevel','rankLevel'); segBtn('segSort','rankSort');
+
+function renderBest(rows){
+  const rms=aggBy(rows,g=>rmOf(g.dp)).sort(rankCmp('best'));
+  const dps=aggBy(rows,g=>g.dp);
+  const mv=minVol(dps);
+  const elig=dps.filter(o=>o.k>=mv).sort(rankCmp('best'));
+  if(rms.length){
+    const b=rms[0];
+    const own=dps.filter(o=>rmOf(o.key)===b.key), hit=own.filter(o=>o.p>=TARGET).length;
+    $('bestRM').innerHTML=`<div class="best-rm"><div class="medal">#1</div><div><div style="font-size:12px;color:var(--ink2)">RM Terbaik</div><div class="name">${esc(b.key)}</div>
+      <div class="note" style="margin:2px 0 0">${own.length} DP · ${hit} DP capai target · Seharusnya Kirim ${fmt(b.k)} · Telat ${fmt(b.late)}</div></div>
+      <div class="big">${fmtP(b.p)}<small>${b.p>=TARGET?'✓ capai':'✕ belum capai'} target ${fmtP(TARGET,1)}</small></div></div>`;
+  } else $('bestRM').innerHTML='';
+  $('best3').innerHTML = elig.slice(0,3).map((o,i)=>`<div class="dpc"><div class="rk">#${i+1}</div><div class="nm">${esc(o.key)}</div><div class="rmn">${esc(rmOf(o.key))}</div>
+     <div class="pc">${fmtP(o.p)}</div><div class="mt">Kirim ${fmt(o.k)} · Telat ${fmt(o.late)}</div></div>`).join('') || '<div class="note">Tidak ada DP.</div>';
+  $('bestNote').textContent = `Peringkat memakai % TPTW Retur sesuai filter di atas. Jika sama, volume lebih besar di atas. 3 DP Terbaik hanya diambil dari DP dengan Seharusnya Kirim minimal ${fmt(mv)} paket (10% dari median volume DP), agar DP bervolume sangat kecil tidak mendominasi.`;
+  const list=[...rms].sort((a,b)=>(a.late/a.k)-(b.late/b.k));
+  hbar('rmChart', list.map(o=>({label:o.key, v:o.late/o.k, o})), 1-TARGET,
+    o=>`<b>${esc(o.key)}</b>`+trow('% TPTW',fmtP(o.p))+trow('% telat',fmtP(o.late/o.k))+trow('Seharusnya Kirim',fmt(o.k))+trow('Telat',fmt(o.late)));
+}
+
+// ---------- SVG + tooltip ----------
+const tip=$('tip');
+function showTip(html,ev){ tip.innerHTML=html; tip.style.display='block'; const w=tip.offsetWidth,h=tip.offsetHeight; let x=ev.clientX+14,y=ev.clientY+14; if(x+w>innerWidth-8) x=ev.clientX-w-14; if(y+h>innerHeight-8) y=ev.clientY-h-14; tip.style.left=x+'px'; tip.style.top=y+'px'; }
+function hideTip(){ tip.style.display='none'; }
+const trow=(a,b)=>`<div class="r"><span>${a}</span><b>${b}</b></div>`;
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
+function txt(parent,x,y,s,anchor,style){ const t=el('text',{x,y,'text-anchor':anchor||'start'},parent); t.textContent=s; if(style) Object.assign(t.style,style); return t; }
+function niceTicks(lo,hi,n){ const span=hi-lo||1, step0=span/n, mag=Math.pow(10,Math.floor(Math.log10(step0))); const st=[1,2,2.5,5,10].map(x=>x*mag).find(x=>span/x<=n)||step0; const a=Math.floor(lo/st+1e-9)*st, b=Math.ceil(hi/st-1e-9)*st; const out=[]; for(let v=a; v<=b+st/2; v+=st) out.push(+v.toFixed(10)); return out; }
+function hover(node,fn){ node.addEventListener('mousemove',ev=>showTip(fn(),ev)); node.addEventListener('mouseleave',hideTip); }
+function hbar(id, items, targetV, tipFn){
+  const box=$(id); box.innerHTML=''; if(!items.length) return;
+  const W=box.clientWidth||500, rowH=24, padL=Math.min(200,W*.42), padR=64, H=items.length*rowH+30;
+  const svg=el('svg',{width:W,height:H,role:'img','aria-label':'% telat per RM'},box);
+  const max=Math.max(targetV*1.2, ...items.map(d=>d.v))*1.05||1;
+  const x=v=>padL+(W-padL-padR)*v/max, bottom=H-22;
+  for(const t of niceTicks(0,max,4)){ if(t>max) continue; el('line',{x1:x(t),x2:x(t),y1:14,y2:bottom,class:t===0?'axis':'grid'},svg); txt(svg,x(t),H-6,fmtP(t,1),'middle'); }
+  items.forEach((d,i)=>{
+    const y=i*rowH+16, w=Math.max(1,x(d.v)-padL), r=Math.min(4,w);
+    txt(svg,padL-8,y+rowH/2+2,d.label.length>28?d.label.slice(0,27)+'…':d.label,'end',{fill:'var(--ink)'});
+    el('path',{d:`M${padL},${y+4}H${padL+w-r}Q${padL+w},${y+4} ${padL+w},${y+4+r}V${y+rowH-4-r}Q${padL+w},${y+rowH-4} ${padL+w-r},${y+rowH-4}H${padL}Z`,fill:d.v>targetV?'var(--bad)':'#3d3d3d'},svg);
+    txt(svg,padL+w+6,y+rowH/2+2,fmtP(d.v));
+    hover(el('rect',{x:0,y,width:W,height:rowH,fill:'transparent'},svg),()=>tipFn(d.o));
+  });
+  const tx=x(targetV); el('line',{x1:tx,x2:tx,y1:12,y2:bottom,stroke:'var(--ink2)','stroke-dasharray':'4 3','stroke-width':1.5},svg);
+  txt(svg,tx,9,`batas target (${fmtP(targetV,1)} telat)`,'middle');
 }
 
 // ---------- tabel DP x ritase ----------
@@ -398,12 +540,13 @@ function renderArm(){
 
 function render(){
   const rows=scopeG();
-  renderKPI(rows); renderDP(rows); renderCause(rows); renderRecs(rows); renderTrucks(rows); renderArm();
+  renderKPI(rows); renderRank(rows); renderBest(rows); renderDP(rows); renderCause(rows); renderRecs(rows); renderTrucks(rows); renderArm();
 }
 $('subtitle').textContent='Data dibangun '+DATA.meta.built;
 $('tolMin').textContent=DATA.meta.tolMin;
 $('srcNote').innerHTML=`Sumber: <b>TPTW_MTD_Full</b> (tanggal ${DATA.meta.tptwDates.map(dmy).join(', ')}) dan <b>Transportasi Jalur Cabang</b> (berangkat ${dt(DATA.meta.transFrom)} s/d ${dt(DATA.meta.transTo)}). Ritase dilihat dari jam batas paket harus sampai di GW. Paket No RIT dan Rute DP-DP dipisah. Paket dihitung telat jika sampai di GW lewat jam batas.`;
 fillFilters(); render();
+let rt; addEventListener('resize',()=>{clearTimeout(rt); rt=setTimeout(()=>renderBest(scopeG()),150);});
 </script>
 </body>
 </html>
