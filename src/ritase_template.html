@@ -544,7 +544,7 @@ function render(){
 }
 $('subtitle').textContent='Data dibangun '+DATA.meta.built;
 $('tolMin').textContent=DATA.meta.tolMin;
-$('srcNote').innerHTML=`Sumber: <b>TPTW_MTD_Full</b> (tanggal ${DATA.meta.tptwDates.map(dmy).join(', ')}) dan <b>Transportasi Jalur Cabang</b> (berangkat ${dt(DATA.meta.transFrom)} s/d ${dt(DATA.meta.transTo)}). Ritase dilihat dari jam batas paket harus sampai di GW. Paket No RIT dan Rute DP-DP dipisah. Paket dihitung telat jika sampai di GW lewat jam batas.`;
+$('srcNote').innerHTML=`Sumber: <b>TPTW_MTD_Full</b> (tanggal ${DATA.meta.tptwDates.map(dmy).join(', ')}) dan <b>Transportasi Jalur Cabang</b> (berangkat ${dt(DATA.meta.transFrom)} s/d ${dt(DATA.meta.transTo)}). Ritase dilihat dari jam batas paket harus sampai di GW. Paket No RIT dan Rute DP-DP dipisah. Paket dihitung telat jika sampai di GW lewat jam batas. Jam batas memakai SLA konfirmasi retur: konfirmasi 18:01 (H-1) s/d 16:00 → 20:00; 16:01 s/d 18:00 → 23:59 (DP 3 rit) atau 03:00 besoknya (DP 2 rit).`;
 fillFilters(); render();
 let rt; addEventListener('resize',()=>{clearTimeout(rt); rt=setTimeout(()=>renderBest(scopeG()),150);});
 </script>

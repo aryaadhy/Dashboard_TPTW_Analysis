@@ -103,14 +103,58 @@ def penyebab(d):
     return np.select(conds, range(6), 6)
 
 
+def sla_batas(konfirmasi, rit):
+    """Batas in GW menurut SLA konfirmasi retur (pengganti Waktu Perencanaan sistem).
+
+    2 & 3 ritase : konfirmasi 18:01 (H-1) s/d 16:00 (H0) -> 20:00 H0
+    2 ritase     : konfirmasi 16:01 (H0) s/d 18:00 (H0) -> 03:00 H+1
+    3 ritase     : konfirmasi 16:01 (H0) s/d 18:00 (H0) -> 23:59 H0
+    Konfirmasi >= 18:01 masuk hari berikutnya (H0 = besok) -> 20:00 besok.
+    Batas dibandingkan per menit (16:00:45 masih dihitung 16:00).
+    """
+    day = konfirmasi.dt.normalize()
+    mnt = konfirmasi.dt.hour * 60 + konfirmasi.dt.minute
+    jam = pd.Series(np.select(
+        [mnt <= 16 * 60,
+         (mnt <= 18 * 60) & (rit == 2),
+         (mnt <= 18 * 60) & (rit == 3),
+         mnt > 18 * 60],
+        [20 * 60, 27 * 60, 23 * 60 + 59, 44 * 60],
+        -1), index=konfirmasi.index)
+    return (day + pd.to_timedelta(jam, unit="min")).where((jam >= 0) & konfirmasi.notna())
+
+
 def load_tptw():
     d = pd.read_excel(SRC_TPTW, engine="calamine", dtype={"No. Waybill": str})
     d = d[~d["No. Waybill"].str.startswith("JX45", na=False)].copy()  # aturan laporan resmi
-    d["Telat"] = d["Apakah Pengiriman Tepat Waktu"].ne("Y") & d["Waktu Aktual Sampai GW"].notna()
+    tgl_min, tgl_max = d["Tanggal"].min(), d["Tanggal"].max()
+
+    # Status tepat/telat dihitung ulang dengan SLA konfirmasi retur (Waktu Pickup = Waktu Konfirmasi).
+    # No RIT / Rute DP-DP tetap memakai batas & status sistem. DP tanpa skema ritase juga tetap sistem.
+    scheme = ritase_scheme(d)
+    rit = d["Penanggung Jawab"].map(lambda s: scheme.get(s, [None])[0])
+    nr = d["Jenis Kategori"].isin(["No RIT", "Rute DP-DP"])
+    baru = sla_batas(d["Waktu Pickup"], rit)
+    pakai = ~nr & baru.notna()
+    d["Batas Sistem"] = d["Waktu Perencanaan Sampai GW"]
+    d.loc[pakai, "Waktu Perencanaan Sampai GW"] = baru[pakai]
+    d["Tanggal"] = d["Waktu Perencanaan Sampai GW"].dt.normalize()
+    A, P = d["Waktu Aktual Sampai GW"], d["Waktu Perencanaan Sampai GW"]
+    telat_baru = A.notna() & ((A > P) | d["Jenis Kategori"].eq("Miss scan pickup"))
+    telat_sis = d["Apakah Pengiriman Tepat Waktu"].ne("Y") & A.notna()
+    d["Telat"] = np.where(pakai, telat_baru, telat_sis)
+    d["Apakah Pengiriman Tepat Waktu"] = np.where(d["Telat"], "N", "Y")
+
+    # Batas baru bisa menggeser tanggal ke luar rentang file (mis. konfirmasi H-akhir >18:00 -> besok);
+    # hari itu datanya tidak lengkap, jadi dibuang.
+    luar = ~d["Tanggal"].between(tgl_min, tgl_max)
+    print(f"SLA baru diterapkan ke {int(pakai.sum())} resi; status berubah: "
+          f"{int((d['Telat'] != telat_sis).sum())}; dibuang (tanggal di luar rentang): {int(luar.sum())}")
+    d = d[~luar].copy()
     d["Rit"] = rit_code(d["Waktu Perencanaan Sampai GW"], d["Jenis Kategori"].fillna(""))
     d["Sebab"] = -1
     d.loc[d["Telat"], "Sebab"] = penyebab(d[d["Telat"]])
-    return d
+    return d, scheme
 
 
 def ritase_scheme(d):
@@ -133,7 +177,7 @@ def ritase_scheme(d):
 
 def main():
     t = load_transport()
-    d = load_tptw()
+    d, scheme = load_tptw()
 
     # truk (kelompok resi) dalam TPTW: sama DP, GW, berangkat, tiba, batas, rit
     keys = ["Tanggal", "Penanggung Jawab", "Nama GW Outgoing", "Waktu Keberangkatan Mobil",
@@ -163,7 +207,6 @@ def main():
     for s in ["MONTHLY", "MONTHLY_RETUR"]:
         x = pd.read_excel(SRC_MASTER, sheet_name=s).iloc[:, [1, 2]].dropna()
         rm.update({str(b).strip(): str(a).strip() for a, b in x.values})
-    scheme = ritase_scheme(d)
     mobil = plat_alias(t["Plat Mobil"])
     dps = sorted(set(d["Penanggung Jawab"]) | set(t["Nama DP keberangkatan"]))
 
